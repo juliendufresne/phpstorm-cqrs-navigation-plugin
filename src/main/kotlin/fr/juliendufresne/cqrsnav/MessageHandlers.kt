@@ -118,12 +118,12 @@ object MessageHandlers {
 
     /** The message named by an attribute argument such as `handles: Foo::class`, or the method's first parameter type. */
     private fun attributeMessages(attribute: PhpAttribute, name: String, index: Int, method: Method): Collection<String> {
-        val explicit = classFqn(attribute.parameterList?.getParameter(name, index))
+        val explicit = classFqn(attribute.getParameter(name, index))
         return if (explicit != null) listOf(explicit) else firstParameterTypes(method)
     }
 
     private fun stringArgument(attribute: PhpAttribute, name: String, index: Int): String? =
-        (attribute.parameterList?.getParameter(name, index) as? StringLiteralExpression)?.contents
+        (attribute.getParameter(name, index) as? StringLiteralExpression)?.contents
 
     /** The class named by `Foo::class` or `'App\Foo'`, as a fully qualified name. */
     private fun classFqn(element: PsiElement?): String? = when {
