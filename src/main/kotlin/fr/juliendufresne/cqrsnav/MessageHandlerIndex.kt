@@ -1,4 +1,4 @@
-package me.dfrsn.cqrsnav
+package fr.juliendufresne.cqrsnav
 
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.util.indexing.DataIndexer
@@ -44,7 +44,7 @@ class MessageHandlerIndex : ScalarIndexExtension<String>() {
     override fun dependsOnFileContent() = true
 
     companion object {
-        val NAME: ID<String, Void> = ID.create("me.dfrsn.cqrsnav.messageHandlers")
+        val NAME: ID<String, Void> = ID.create("fr.juliendufresne.cqrsnav.messageHandlers")
 
         /** A file can only declare a handler if it mentions one of these. */
         private val MARKERS = listOf("__invoke", "AsMessageHandler", "AsEventListener", "getSubscribedEvents")

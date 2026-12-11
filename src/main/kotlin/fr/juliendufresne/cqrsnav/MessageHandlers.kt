@@ -1,4 +1,4 @@
-package me.dfrsn.cqrsnav
+package fr.juliendufresne.cqrsnav
 
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager

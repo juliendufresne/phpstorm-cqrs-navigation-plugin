@@ -1,7 +1,7 @@
 <idea-plugin>
-    <id>me.dfrsn.cqrs-navigation</id>
+    <id>fr.juliendufresne.cqrs-navigation</id>
     <name>PHP CQRS Navigation</name>
-    <vendor>dfrsn</vendor>
+    <vendor url="https://github.com/juliendufresne">Julien Dufresne</vendor>
     <description><![CDATA[
         Navigate between Symfony Messenger messages and their handlers, and between EventDispatcher events and their
         listeners and subscribers.
@@ -16,8 +16,8 @@
     <depends>com.jetbrains.php</depends>
 
     <extensions defaultExtensionNs="com.intellij">
-        <fileBasedIndex implementation="me.dfrsn.cqrsnav.MessageHandlerIndex"/>
+        <fileBasedIndex implementation="fr.juliendufresne.cqrsnav.MessageHandlerIndex"/>
         <codeInsight.lineMarkerProvider language="PHP"
-                                        implementationClass="me.dfrsn.cqrsnav.MessageHandlerLineMarkerProvider"/>
+                                        implementationClass="fr.juliendufresne.cqrsnav.MessageHandlerLineMarkerProvider"/>
     </extensions>
 </idea-plugin>

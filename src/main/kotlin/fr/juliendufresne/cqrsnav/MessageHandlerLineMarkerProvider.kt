@@ -1,4 +1,4 @@
-package me.dfrsn.cqrsnav
+package fr.juliendufresne.cqrsnav
 
 import com.intellij.codeInsight.daemon.RelatedItemLineMarkerInfo
 import com.intellij.codeInsight.daemon.RelatedItemLineMarkerProvider
