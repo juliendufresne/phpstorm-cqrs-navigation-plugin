@@ -24,7 +24,7 @@ dependencies {
         if (localPath.isPresent) {
             local(localPath)
         } else {
-            phpstorm("2026.2")
+            phpstorm("2026.3.1")
         }
         bundledPlugin("com.jetbrains.php")
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
@@ -36,7 +36,7 @@ dependencies {
 intellijPlatform {
     pluginConfiguration {
         ideaVersion {
-            sinceBuild = "262"
+            sinceBuild = "263"
         }
     }
 }

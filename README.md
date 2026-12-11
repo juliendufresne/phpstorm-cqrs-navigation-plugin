@@ -27,7 +27,7 @@ such as `kernel.request`, and handlers registered for a parent class or interfac
 The plugin is plain JVM bytecode: the zip built on one OS installs on PhpStorm for macOS, Linux and Windows alike.
 
 Gradle needs a JDK 25 (`JAVA_HOME` or `java` on the `PATH`). PhpStorm's bundled JBR works. By default the build
-downloads PhpStorm 2026.2 to compile against; pass `-PphpstormPath=...` to use a local install instead (faster, no
+downloads PhpStorm 2026.3.1 to compile against; pass `-PphpstormPath=...` to use a local install instead (faster, no
 download).
 
 ### macOS

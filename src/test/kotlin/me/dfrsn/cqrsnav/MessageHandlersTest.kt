@@ -42,6 +42,21 @@ class MessageHandlersTest : BasePlatformTestCase() {
 
     fun testSubscriberWithPriorities() = assertHandlers("App\\Event\\UserDeleted", "UserSubscriber::first", "UserSubscriber::second")
 
+    fun testNewHandlerIsFoundAfterIndexUpdate() {
+        assertHandlers("App\\Command\\Orphan")
+        myFixture.addFileToProject(
+            "src/Command/OrphanHandler.php",
+            """
+            <?php
+            namespace App\Command;
+            use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+            #[AsMessageHandler]
+            final class OrphanHandler { public function __invoke(Orphan ${'$'}command): void {} }
+            """.trimIndent(),
+        )
+        assertHandlers("App\\Command\\Orphan", "OrphanHandler::__invoke")
+    }
+
     fun testHandlerToMessage() {
         assertMessages("App\\Command\\CreateUserHandler", "__invoke", "CreateUser")
         assertMessages("App\\Command\\UserCommands", "handle", "DeleteUser")

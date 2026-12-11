@@ -16,6 +16,7 @@
     <depends>com.jetbrains.php</depends>
 
     <extensions defaultExtensionNs="com.intellij">
+        <fileBasedIndex implementation="me.dfrsn.cqrsnav.MessageHandlerIndex"/>
         <codeInsight.lineMarkerProvider language="PHP"
                                         implementationClass="me.dfrsn.cqrsnav.MessageHandlerLineMarkerProvider"/>
     </extensions>

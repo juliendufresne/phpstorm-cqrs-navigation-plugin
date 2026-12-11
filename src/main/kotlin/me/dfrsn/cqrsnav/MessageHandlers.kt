@@ -1,18 +1,18 @@
 package me.dfrsn.cqrsnav
 
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiManager
 import com.intellij.psi.search.GlobalSearchScope
-import com.intellij.psi.search.searches.ReferencesSearch
 import com.intellij.psi.util.CachedValueProvider
 import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.util.indexing.FileBasedIndex
 import com.jetbrains.php.PhpIndex
 import com.jetbrains.php.lang.psi.elements.ArrayHashElement
 import com.jetbrains.php.lang.psi.elements.ClassConstantReference
 import com.jetbrains.php.lang.psi.elements.ClassReference
 import com.jetbrains.php.lang.psi.elements.Method
-import com.jetbrains.php.lang.psi.elements.Parameter
 import com.jetbrains.php.lang.psi.elements.PhpAttribute
 import com.jetbrains.php.lang.psi.elements.PhpClass
 import com.jetbrains.php.lang.psi.elements.StringLiteralExpression
@@ -51,17 +51,7 @@ object MessageHandlers {
     /** Fully qualified names (with a leading backslash) of the messages handled by [method]. */
     fun findMessageFqns(method: Method): Set<String> {
         val phpClass = method.containingClass ?: return emptySet()
-        val messages = linkedSetOf<String>()
-
-        method.getAttributes(AS_MESSAGE_HANDLER).forEach { messages += attributeMessages(it, "handles", 2, method) }
-        method.getAttributes(AS_EVENT_LISTENER).forEach { messages += attributeMessages(it, "event", 0, method) }
-
-        phpClass.getAttributes(AS_MESSAGE_HANDLER)
-            .filter { (stringArgument(it, "method", 3) ?: INVOKE) == method.name }
-            .forEach { messages += attributeMessages(it, "handles", 2, method) }
-        phpClass.getAttributes(AS_EVENT_LISTENER)
-            .filter { (stringArgument(it, "method", 1) ?: INVOKE) == method.name }
-            .forEach { messages += attributeMessages(it, "event", 0, method) }
+        val messages = attributeMessageFqns(method, phpClass)
 
         if (method.name == INVOKE && implements(phpClass, MESSAGE_HANDLER_INTERFACE)) {
             messages += firstParameterTypes(method)
@@ -76,6 +66,35 @@ object MessageHandlers {
         return messages
     }
 
+    /**
+     * Messages that the methods of [phpClass] may handle, using only what is declared in its own file (no resolving),
+     * so it is safe to call while indexing. It is a superset of [findMessageFqns] over the class's own methods.
+     */
+    fun candidateMessageFqns(phpClass: PhpClass): Set<String> {
+        val messages = linkedSetOf<String>()
+        val events = computeSubscribedEvents(phpClass)
+        phpClass.ownMethods.forEach { method ->
+            messages += attributeMessageFqns(method, phpClass)
+            if (method.name == INVOKE) messages += firstParameterTypes(method)
+            messages += events[method.name].orEmpty()
+        }
+        return messages
+    }
+
+    private fun attributeMessageFqns(method: Method, phpClass: PhpClass): MutableSet<String> {
+        val messages = linkedSetOf<String>()
+        method.getAttributes(AS_MESSAGE_HANDLER).forEach { messages += attributeMessages(it, "handles", 2, method) }
+        method.getAttributes(AS_EVENT_LISTENER).forEach { messages += attributeMessages(it, "event", 0, method) }
+
+        phpClass.getAttributes(AS_MESSAGE_HANDLER)
+            .filter { (stringArgument(it, "method", 3) ?: INVOKE) == method.name }
+            .forEach { messages += attributeMessages(it, "handles", 2, method) }
+        phpClass.getAttributes(AS_EVENT_LISTENER)
+            .filter { (stringArgument(it, "method", 1) ?: INVOKE) == method.name }
+            .forEach { messages += attributeMessages(it, "event", 0, method) }
+        return messages
+    }
+
     /** Classes and interfaces of the messages handled by [method]. */
     fun findMessages(method: Method): List<PhpClass> {
         val phpIndex = PhpIndex.getInstance(method.project)
@@ -83,26 +102,19 @@ object MessageHandlers {
     }
 
     private fun computeHandlers(message: PhpClass): List<Method> {
-        val candidates = linkedSetOf<Method>()
+        val project = message.project
+        val psiManager = PsiManager.getInstance(project)
+        val files = FileBasedIndex.getInstance()
+            .getContainingFiles(MessageHandlerIndex.NAME, message.fqn, GlobalSearchScope.projectScope(project))
 
-        // Every way of declaring a handler mentions the message class: as a parameter type, in an attribute argument
-        // or in getSubscribedEvents(). Searching its references keeps the lookup cheap.
-        ReferencesSearch.search(message, GlobalSearchScope.projectScope(message.project)).forEach { reference ->
-            val element = reference.element
-            val parameter = PsiTreeUtil.getParentOfType(element, Parameter::class.java)
-            if (parameter != null) {
-                (parameter.parent?.parent as? Method)?.let { candidates += it }
-            } else if (isInAttribute(element) || PsiTreeUtil.getParentOfType(element, Method::class.java)?.name == "getSubscribedEvents") {
-                PsiTreeUtil.getParentOfType(element, PhpClass::class.java)?.ownMethods?.let { candidates += it }
-            }
-        }
-
-        return candidates
+        return files.asSequence()
+            .mapNotNull(psiManager::findFile)
+            .flatMap { PsiTreeUtil.findChildrenOfType(it, PhpClass::class.java) }
+            .flatMap { it.ownMethods.asSequence() }
             .filter { message.fqn in findMessageFqns(it) }
             .sortedWith(compareBy({ it.containingClass?.fqn }, { it.name }))
+            .toList()
     }
-
-    private fun isInAttribute(element: PsiElement) = PsiTreeUtil.getParentOfType(element, PhpAttribute::class.java) != null
 
     /** The message named by an attribute argument such as `handles: Foo::class`, or the method's first parameter type. */
     private fun attributeMessages(attribute: PhpAttribute, name: String, index: Int, method: Method): Collection<String> {
@@ -130,17 +142,24 @@ object MessageHandlers {
     /** Maps each method of an event subscriber to the event classes it subscribes to in getSubscribedEvents(). */
     private fun subscribedEvents(subscriber: PhpClass): Map<String, Set<String>> =
         CachedValuesManager.getCachedValue(subscriber) {
-            val events = mutableMapOf<String, MutableSet<String>>()
-            val method = subscriber.findOwnMethodByName("getSubscribedEvents")
-            PsiTreeUtil.findChildrenOfType(method, ArrayHashElement::class.java).forEach { entry ->
-                val event = classFqn(entry.key) ?: return@forEach
-                // The value is 'method', ['method', priority] or [['method1', priority], ['method2']].
-                val value = entry.value ?: return@forEach
-                val methodNames = (listOf(value) + PsiTreeUtil.findChildrenOfType(value, StringLiteralExpression::class.java))
-                    .filterIsInstance<StringLiteralExpression>()
-                    .map { it.contents }
-                methodNames.forEach { events.getOrPut(it) { linkedSetOf() } += event }
-            }
-            CachedValueProvider.Result.create(events, PsiModificationTracker.getInstance(subscriber.project))
+            CachedValueProvider.Result.create(
+                computeSubscribedEvents(subscriber),
+                PsiModificationTracker.getInstance(subscriber.project),
+            )
         }
+
+    private fun computeSubscribedEvents(subscriber: PhpClass): Map<String, Set<String>> {
+        val method = subscriber.findOwnMethodByName("getSubscribedEvents") ?: return emptyMap()
+        val events = mutableMapOf<String, MutableSet<String>>()
+        PsiTreeUtil.findChildrenOfType(method, ArrayHashElement::class.java).forEach { entry ->
+            val event = classFqn(entry.key) ?: return@forEach
+            // The value is 'method', ['method', priority] or [['method1', priority], ['method2']].
+            val value = entry.value ?: return@forEach
+            val methodNames = (listOf(value) + PsiTreeUtil.findChildrenOfType(value, StringLiteralExpression::class.java))
+                .filterIsInstance<StringLiteralExpression>()
+                .map { it.contents }
+            methodNames.forEach { events.getOrPut(it) { linkedSetOf() } += event }
+        }
+        return events
+    }
 }
