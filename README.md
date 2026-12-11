@@ -3,6 +3,8 @@
 A PhpStorm plugin to navigate between Symfony Messenger messages and their handlers, and between EventDispatcher
 events and their listeners and subscribers.
 
+![Gutter icons navigate from messages to their handlers and back](docs/demo.gif)
+
 - Gutter icon on a command or event class declaration, and on `new CreateUser(...)`: go to its handlers. With several
   handlers, a list lets you pick one.
 - Gutter icon on a handler or listener method: go back to the message it handles.

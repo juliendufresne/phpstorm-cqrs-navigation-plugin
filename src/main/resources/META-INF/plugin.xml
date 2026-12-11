@@ -5,6 +5,8 @@
     <description><![CDATA[
         Navigate between Symfony Messenger messages and their handlers, and between EventDispatcher events and their
         listeners and subscribers.
+        <p><img src="https://raw.githubusercontent.com/juliendufresne/phpstorm-cqrs-navigation-plugin/main/docs/demo.gif"
+                alt="Gutter icons navigate from messages to their handlers and back" width="600"></p>
         <ul>
             <li>Gutter icon on a command or event class, and on <code>new Command(...)</code>: go to its handlers.
                 With several handlers, a list lets you pick one.</li>
