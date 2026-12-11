@@ -6,10 +6,23 @@
         Navigate between Symfony Messenger messages and their handlers, and between EventDispatcher events and their
         listeners and subscribers.
         <ul>
-            <li>Gutter icon on a command or event class, and on <code>new Command(...)</code>: go to its handlers.</li>
+            <li>Gutter icon on a command or event class, and on <code>new Command(...)</code>: go to its handlers.
+                With several handlers, a list lets you pick one.</li>
             <li>Gutter icon on a handler or listener method: go back to the message it handles.</li>
             <li>The same targets are available from Navigate &gt; Related Symbol.</li>
         </ul>
+        <p>Detected handlers:</p>
+        <ul>
+            <li><code>#[AsMessageHandler]</code> or <code>#[AsEventListener]</code> on the method or on the class. The
+                message is the <code>handles</code> / <code>event</code> argument, or else the type of the first
+                parameter.</li>
+            <li><code>__invoke</code> of a class implementing <code>MessageHandlerInterface</code>.</li>
+            <li>Methods mapped in <code>EventSubscriberInterface::getSubscribedEvents()</code>, priorities included.</li>
+            <li>For handlers wired in <code>services.yaml</code>: <code>__invoke</code> of a class whose name ends with
+                <code>Handler</code>, <code>Listener</code> or <code>Subscriber</code>.</li>
+        </ul>
+        <p>Not supported: listeners declared only in YAML/XML service configuration, string event names such as
+            <code>kernel.request</code>, and handlers registered for a parent class or interface of the message.</p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
