@@ -85,6 +85,13 @@ class MessageHandlersTest : BasePlatformTestCase() {
         assertEmpty(myFixture.findGuttersAtCaret())
     }
 
+    fun testGutterOnNewExpressionOfClassWithConstructor() {
+        // `new DeleteUser(...)` resolves to the constructor rather than to the class.
+        myFixture.configureFromTempProjectFile("src/Command/Handlers.php")
+        moveCaretTo("DeleteUser(42)")
+        assertEquals(listOf("UserCommands::handle"), gutterTargetsAtCaret())
+    }
+
     fun testGutterOnHandlerMethod() {
         myFixture.configureFromTempProjectFile("src/Command/Handlers.php")
         moveCaretTo("__invoke(CreateUser")

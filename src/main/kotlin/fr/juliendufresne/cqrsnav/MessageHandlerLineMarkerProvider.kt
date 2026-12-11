@@ -40,7 +40,12 @@ class MessageHandlerLineMarkerProvider : RelatedItemLineMarkerProvider() {
             }
 
             is ClassReference -> if (parent.parent is NewExpression) {
-                val message = parent.resolve() as? PhpClass ?: return
+                // `new Foo(...)` resolves to `Foo::__construct()` when the class declares a constructor.
+                val message = when (val resolved = parent.resolve()) {
+                    is PhpClass -> resolved
+                    is Method -> resolved.containingClass
+                    else -> null
+                } ?: return
                 handlersMarker(element, MessageHandlers.findHandlers(message))?.let(result::add)
             }
         }

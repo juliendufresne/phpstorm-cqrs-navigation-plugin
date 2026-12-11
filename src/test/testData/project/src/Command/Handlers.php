@@ -53,5 +53,6 @@ final class Controller
     {
         $command = new CreateUser();
         $orphan = new Orphan();
+        $delete = new DeleteUser(42);
     }
 }
