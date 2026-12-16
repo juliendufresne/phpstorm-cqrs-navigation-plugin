@@ -55,3 +55,5 @@ Without a local PhpStorm, install any JDK 25 (for example `sdk install java 25-t
 
 The plugin zip is written to `build/distributions/`. Install it with Settings > Plugins > gear icon > Install Plugin
 from Disk. `./gradlew test` runs the tests, `./gradlew runIde` starts a sandboxed PhpStorm with the plugin loaded.
+`./gradlew verifyPlugin` downloads the supported PhpStorm versions and fails if the plugin is incompatible with one of
+them, or uses internal or experimental API. It runs on every pull request, and before each release.
